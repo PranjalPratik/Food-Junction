@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Explore Food Junction's sample restaurants, discover favourite dishes and try a full food delivery demo.">
-  <title>Food Junction • Order food online</title>
+  <meta name="description" content="Explore Food Junction's demo restaurants for delivery, table bookings and takeaway.">
+  <title>Food Junction • Delivery, Dine-in &amp; Takeaway</title>
   <link rel="icon" href="assets/icon.svg">
   <link rel="stylesheet" href="styles.css">
   <script defer src="menu.js"></script>
@@ -17,9 +17,10 @@
     <nav class="wrap nav" aria-label="Main navigation">
       <a class="brand" href="./index.html" aria-label="Food Junction home">foodjunction</a>
       <div class="finder">
-        <button id="location" data-action="location" aria-label="Choose delivery city">
+        <button id="location" data-action="location" aria-label="Choose city">
           <span data-icon="pin"></span><span id="city"></span><span data-icon="down"></span>
         </button>
+        <div id="modes" class="mode-bar" role="group" aria-label="Order type"></div>
         <label class="search-field">
           <span data-icon="search"></span>
           <input id="query" type="search" aria-label="Search for a restaurant, cuisine or dish" placeholder="Search for restaurant, cuisine or a dish" maxlength="80" autocomplete="off">
@@ -39,7 +40,7 @@
         <div class="promo-copy">
           <h1 id="promo-title"></h1>
           <p id="promo-description"></p>
-          <button data-action="browse">Order now <span data-icon="arrow"></span></button>
+          <button data-action="browse"><span id="promo-action">Order now</span> <span data-icon="arrow"></span></button>
         </div>
         <svg class="flourish" aria-hidden="true" viewBox="0 0 190 85" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
           <path d="M5 62C39 87 117 67 105 26C95-6 57 28 91 46C116 59 148 40 174 14" stroke-dasharray="7 8"/>
@@ -70,7 +71,7 @@
   <footer>
     <div class="wrap">
       <a class="brand" href="./index.html">foodjunction</a>
-      <p>Demo storefront by Pranjal Pratik. Orders are simulated.</p>
+      <p>Demo storefront by Pranjal Pratik. Orders and bookings are simulated.</p>
       <button data-action="top">Back to top <span data-icon="up"></span></button>
     </div>
   </footer>

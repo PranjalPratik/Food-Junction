@@ -17,9 +17,26 @@ const specialOffers = {
 };
 const stateKey = 'foodjunction.store.v1';
 const emptyCart = () => ({restaurant: null, items: {}});
+const modes = {delivery: 'Delivery', dinein: 'Dine-in', takeaway: 'Takeaway'};
+const isMode = mode => typeof mode === 'string' && Object.hasOwn(modes, mode);
 const steps = ['Order confirmed', 'Preparing your food', 'Out for delivery', 'Delivered'];
 const stepMs = 20000;
-const stage = order => Math.min(3, Math.max(0, Math.floor((Date.now() - order.time) / stepMs)));
+
+function stage(order) {
+  const now = Date.now();
+  if (order.mode === 'dinein') return now >= order.scheduledAt ? 3 : 0;
+  if (order.mode === 'takeaway') {
+    if (order.collected) return 3;
+    if (!order.asap) {
+      const remaining = order.scheduledAt - now;
+      if (remaining <= 0) return 2;
+      return remaining <= pickupMinutes(restaurantById.get(order.restaurant)) * 60000 ? 1 : 0;
+    }
+  }
+  // Delivery and ASAP pickup use the accelerated demo clock.
+  const elapsed = Math.max(0, Math.floor((now - order.time) / stepMs));
+  return Math.min(order.mode === 'takeaway' ? 2 : 3, elapsed);
+}
 
 function readCart(source) {
   const restaurant = restaurantById.get(source?.restaurant);
@@ -32,21 +49,57 @@ function readCart(source) {
   return Object.keys(items).length ? {restaurant: restaurant.id, items} : emptyCart();
 }
 
+const validTime = (time, after = 0) =>
+  Number.isSafeInteger(time) && time > after && time <= 8640000000000000;
+const validGuests = n => Number.isInteger(n) && n >= 1 && n <= 12;
+
+function readOrder(o) {
+  if (!o || typeof o.id !== 'string' || !/^FJ[A-F0-9]{8}$/.test(o.id) ||
+      !validTime(o.time) || !cities.includes(o.city) || !restaurantById.has(o.restaurant)) return;
+
+  // Receipts created before service selection was introduced were deliveries.
+  const {id, time, city, restaurant, mode = 'delivery'} = o;
+  if (!isMode(mode)) return;
+  const order = {id, time, city, restaurant, mode};
+  if (mode !== 'delivery') {
+    // Past reservations stay in history. Only the original booking time matters.
+    if (!validTime(o.scheduledAt, time)) return;
+    order.scheduledAt = o.scheduledAt;
+  }
+  if (mode === 'dinein') {
+    if (!validGuests(o.guests)) return;
+    order.guests = o.guests;
+  }
+  if (o.cancelled === true) order.cancelled = true;
+  if (mode === 'takeaway') {
+    if (o.collected === true) order.collected = true;
+    if (o.asap === true) order.asap = true;
+  }
+
+  const cart = readCart(o);
+  if (o.tableOnly === true) {
+    if (mode !== 'dinein' || cart.restaurant) return;
+    order.tableOnly = true;
+  } else if (!cart.restaurant) return;
+  order.items = cart.items;
+  order.count = Object.values(cart.items).reduce((sum, qty) => sum + qty, 0);
+  for (const key of ['total', 'subtotal', 'discount', 'delivery', 'tax']) {
+    if (!Number.isSafeInteger(o[key]) || o[key] < 0 || (order.tableOnly && o[key] !== 0)) return;
+    order[key] = o[key];
+  }
+  return order;
+}
+
 function readState() {
   let data;
   try { data = JSON.parse(localStorage.getItem(stateKey)); } catch { /* private browsing */ }
   const receipts = Array.isArray(data?.orders) ? data.orders : [];
-  const orders = receipts.filter(o =>
-    o && typeof o.id === 'string' && /^FJ[A-F0-9]{8}$/.test(o.id) &&
-    Number.isSafeInteger(o.time) && o.time > 0 && o.time <= 8640000000000000 &&
-    cities.includes(o.city) && readCart(o).restaurant &&
-    ['total', 'subtotal', 'discount', 'delivery', 'tax'].every(k => Number.isSafeInteger(o[k]))
-  ).map(o => ({...o, ...readCart(o)}));
   return {
     cart: readCart(data?.cart),
     city: cities.includes(data?.city) ? data.city : cities[0],
+    mode: isMode(data?.mode) ? data.mode : 'delivery',
     saved: restaurants.filter(r => Array.isArray(data?.saved) && data.saved.includes(r.id)).map(r => r.id),
-    orders
+    orders: receipts.map(readOrder).filter(Boolean)
   };
 }
 
@@ -59,13 +112,24 @@ function persist() {
   }
 }
 
+function setMode(mode) {
+  if (!isMode(mode)) return false;
+  state.mode = mode;
+  persist();
+  return true;
+}
+
 function firstOrder() {
-  return !state.orders.some(o => !o.cancelled);
+  return !state.orders.some(o => !o.cancelled && !o.tableOnly);
 }
 
 // Location offsets give the local demo a consistent delivery estimate per city.
 function estimate(r) {
   return r.minutes + (cities.indexOf(state.city) * 3 % 8);
+}
+
+function pickupMinutes(r) {
+  return Math.max(10, Math.min(25, Math.round(r.minutes * 2 / 3)));
 }
 
 function priceCart(cart) {
@@ -75,7 +139,7 @@ function priceCart(cart) {
   if (!count) return {count, subtotal, discount: 0, delivery: 0, tax: 0, total: 0};
   const [percent, cap] = firstOrder() ? [50, 150] : specialOffers[cart.restaurant];
   const discount = Math.min(cap, Math.round(subtotal * percent / 100));
-  const delivery = subtotal >= 499 ? 0 : 29;
+  const delivery = state.mode === 'delivery' && subtotal < 499 ? 29 : 0;
   const tax = Math.round((subtotal - discount) * 0.05);
   return {count, subtotal, discount, delivery, tax, total: subtotal - discount + delivery + tax};
 }
@@ -92,14 +156,33 @@ function changeQuantity(id, delta) {
   persist();
 }
 
-function placeDemoOrder() {
-  const cart = state.cart;
+function placeDemoOrder(options = {}) {
+  const {mode, city} = state;
+  const tableOnly = options.tableRestaurant != null;
+  if (tableOnly && (mode !== 'dinein' || !restaurantById.has(options.tableRestaurant))) return;
+  const cart = tableOnly ? {restaurant: options.tableRestaurant, items: {}} : state.cart;
   if (!cart.restaurant) return;
+
+  const time = Date.now();
+  const order = {time, city, mode, ...cart, ...priceCart(cart)};
+  if (mode !== 'delivery') {
+    let scheduledAt = options.scheduledAt;
+    if (mode === 'takeaway' && scheduledAt == null) {
+      order.asap = true;
+      scheduledAt = time + pickupMinutes(restaurantById.get(cart.restaurant)) * 60000;
+    }
+    if (!validTime(scheduledAt, time)) return;
+    order.scheduledAt = scheduledAt;
+  }
+  if (mode === 'dinein') {
+    if (!validGuests(options.guests)) return;
+    order.guests = options.guests;
+    if (tableOnly) order.tableOnly = true;
+  }
   const code = crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0');
-  const order = { id: 'FJ' + code.toUpperCase(), time: Date.now(),
-    city: state.city, ...cart, ...priceCart(cart) };
+  order.id = 'FJ' + code.toUpperCase();
   state.orders.unshift(order);
-  state.cart = emptyCart();
+  if (!tableOnly) state.cart = emptyCart();
   persist();
   return order;
 }
