@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Explore Food Junction's sample restaurants, discover favourite dishes and try a full food delivery demo.">
+  <title>Food Junction • Order food online</title>
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="menu.js"></script>
+  <script defer src="store.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="site-head">
+    <nav class="wrap nav" aria-label="Main navigation">
+      <a class="brand" href="./index.html" aria-label="Food Junction home">foodjunction</a>
+      <div class="finder">
+        <button id="location" data-action="location" aria-label="Choose delivery city">
+          <span data-icon="pin"></span><span id="city"></span><span data-icon="down"></span>
+        </button>
+        <label class="search-field">
+          <span data-icon="search"></span>
+          <input id="query" type="search" aria-label="Search for a restaurant, cuisine or dish" placeholder="Search for restaurant, cuisine or a dish" maxlength="80" autocomplete="off">
+        </label>
+      </div>
+      <div class="nav-actions">
+        <button data-action="saved" aria-label="Saved restaurants"><span data-icon="heart"></span><span>Saved</span></button>
+        <button data-action="orders" aria-label="My orders"><span data-icon="receipt"></span><span>Orders</span></button>
+        <button data-action="cart" id="nav-cart"><span data-icon="bag"></span><span>Cart</span><b id="count" hidden></b></button>
+      </div>
+    </nav>
+  </header>
+  <main class="wrap">
+    <noscript>Enable JavaScript to browse menus and try the demo checkout.</noscript>
+    <div id="discover">
+      <section class="promo" aria-label="Special offer">
+        <div class="promo-copy">
+          <h1 id="promo-title"></h1>
+          <p id="promo-description"></p>
+          <button data-action="browse">Order now <span data-icon="arrow"></span></button>
+        </div>
+        <svg class="flourish" aria-hidden="true" viewBox="0 0 190 85" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M5 62C39 87 117 67 105 26C95-6 57 28 91 46C116 59 148 40 174 14" stroke-dasharray="7 8"/>
+          <path d="m151 14 27-4-4 25"/>
+        </svg>
+      </section>
+      <section class="categories" aria-labelledby="category-title">
+        <div class="heading">
+          <h2 id="category-title">What’s on your mind?</h2>
+          <div class="step">
+            <button data-action="prev" aria-label="Previous categories"><span data-icon="left"></span></button>
+            <button data-action="next" aria-label="Next categories"><span data-icon="right"></span></button>
+          </div>
+        </div>
+        <div id="rail"></div>
+      </section>
+    </div>
+    <section id="list" aria-labelledby="list-title">
+      <div class="heading">
+        <h2 id="list-title">Restaurants near you</h2>
+        <button class="link" data-action="reset" id="reset" hidden>Clear all</button>
+      </div>
+      <div id="filters" aria-label="Restaurant filters"></div>
+      <div id="results"></div>
+      <p class="sr" id="result-count" role="status"></p>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <a class="brand" href="./index.html">foodjunction</a>
+      <p>Demo storefront by Pranjal Pratik. Orders are simulated.</p>
+      <button data-action="top">Back to top <span data-icon="up"></span></button>
+    </div>
+  </footer>
+  <button data-action="cart" id="mini-cart" hidden></button>
+  <dialog id="panel" aria-labelledby="panel-title">
+    <header class="panel-header">
+      <button class="circle" data-action="back" aria-label="Go back"><span data-icon="left"></span></button>
+      <h2 id="panel-title" tabindex="-1"></h2>
+      <button class="circle" data-action="close" aria-label="Close"><span data-icon="x"></span></button>
+    </header>
+    <div id="panel-body"></div>
+    <div id="panel-foot" hidden></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
