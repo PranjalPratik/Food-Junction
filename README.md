@@ -1,5 +1,7 @@
 # Food Junction
 
+**[Open the live Food Junction demo](https://pranjalpratik.github.io/Food-Junction/)**
+
 A responsive restaurant demo by Pranjal Pratik, built with HTML, CSS and vanilla JavaScript. All 12 sample restaurants support delivery, dine-in and takeaway. The original static website and archive are preserved in the repository.
 
 ## Try it
