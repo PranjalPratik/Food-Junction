@@ -1,6 +1,4 @@
-# Publish the current storefront only. Keep the original site and archive in Git.
+# Keep development files out of the published storefront.
 exclude:
-  - "Ramji (7)"
-  - "Ramji (7).zip"
   - "README.md"
   - "tests"
